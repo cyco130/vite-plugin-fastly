@@ -8,7 +8,7 @@ Markdown in this repo is not manually wrapped. Write one paragraph per line and 
 
 - `packages/vite-plugin-fastly/` — the published library. Built with tsdown, published to npm. The package is unscoped (bare `vite-plugin-fastly`) — bare names are normally avoided in projects under this template, but the convention for Vite plugins is the bare `vite-plugin-*` name.
 - `examples/*` — consumer demos (server-only, client-server, react-ssr). Not published. Designed to be cloned standalone (e.g. via `degit`), so **dependencies on the workspace package must use real version pins, never `workspace:*`**. The `./version` script keeps those pins in sync with the latest package version; pnpm still links locally during dev thanks to `linkWorkspacePackages: true` in [pnpm-workspace.yaml](pnpm-workspace.yaml).
-- `ci/` — internal end-to-end test harness (puppeteer-driven). Private, not published. Joined into the workspace so it gets the local link to the plugin and so Renovate keeps its deps current.
+- `ci/` — internal end-to-end test harness (puppeteer-driven). Private, not published. Joined into the workspace so it gets the local link to the plugin and so Renovate keeps its deps current. `ci/fixtures/*` are minimal apps for the build tests in `ci/build.test.ts`; they have no `package.json` and resolve everything from `ci/node_modules`, which is why `ci` depends on the plugin (with `workspace:*`, fine here because nothing in `ci/` is cloned standalone).
 
 The root `readme.md` is a symlink into the package's readme. Edit the symlink target, not the symlink.
 

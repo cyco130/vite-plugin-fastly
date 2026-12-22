@@ -1,6 +1,7 @@
 import {
 	createFetchableDevEnvironment,
 	createIdResolver,
+	type BuildEnvironment,
 	type ConfigPluginContext,
 	type Connect,
 	type Environment,
@@ -8,6 +9,7 @@ import {
 	type Plugin,
 	type ResolvedConfig,
 	type ResolveIdFn,
+	type ViteBuilder,
 } from "vite";
 import { createProxy, type ServerOptions } from "http-proxy-3";
 import type { IncomingMessage } from "node:http";
@@ -70,6 +72,18 @@ export interface FastlyPluginOptions {
 // Map of uniqueName to Fastly Dev Server child processes
 const fastlyProcesses = new Map<string, LaunchAndTestCleanupFunction>();
 
+// The two collections below are keyed by build environment and live outside
+// the plugin's closure: in an app build, Vite resolves the config once per
+// environment, so the instance whose `writeBundle` and `closeBundle` hooks
+// run for an environment is not the one whose `buildApp` hooks run. The
+// environment object is the same for all of them.
+
+// Command that compiles an environment's written bundle into a Wasm module
+const compileCommands = new WeakMap<Environment, string>();
+
+// Environments whose compilation is left to the `buildApp` hook
+const deferredCompilations = new WeakSet<Environment>();
+
 export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 	const {
 		uniqueName = "vite-plugin-fastly",
@@ -86,7 +100,6 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 	let handlerEntry: string | undefined;
 	let fastlyProcessKilled = false;
 	let clientConfigured = false;
-	let buildCommand: string | undefined;
 	let resolvedConfig: ResolvedConfig | undefined;
 	let devEnvironment: Environment | undefined;
 	let browserResolver: ResolveIdFn | undefined;
@@ -391,21 +404,35 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 				const input = outputOptions.dir + "/" + jsFile.fileName;
 				const output = outputOptions.dir + "/app.wasm";
 
-				buildCommand = `js-compute-runtime ${input} ${output}`;
+				compileCommands.set(
+					this.environment,
+					`js-compute-runtime ${input} ${output}`,
+				);
+			},
+
+			// In an app build, other plugins may add to the server's output
+			// after its bundle is written, so compiling waits for the
+			// `buildApp` hook of the plugin below. This hook runs before
+			// anything is built.
+			buildApp: {
+				order: "pre",
+				handler(builder) {
+					const environment = builder.environments[viteEnvironmentName];
+					if (environment) deferredCompilations.add(environment);
+				},
 			},
 
 			async closeBundle(error) {
 				if (
 					error ||
 					command !== "build" ||
-					this.environment.name !== viteEnvironmentName
+					this.environment.name !== viteEnvironmentName ||
+					deferredCompilations.has(this.environment)
 				) {
 					return;
 				}
 
-				this.info(`Building Fastly WASM module with command:`);
-				this.info(buildCommand!);
-				execSync(buildCommand!, { stdio: "inherit" });
+				compileService(this, this.environment);
 			},
 
 			async buildEnd() {
@@ -497,7 +524,57 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 				}
 			},
 		},
+		{
+			name: `${uniqueName}:compile`,
+
+			// With a "post" hook in a "post" plugin, this runs after
+			// `builder.buildApp` from the config and after the `buildApp`
+			// hooks of other plugins. It's a separate plugin because `enforce`
+			// would move the other hooks too.
+			enforce: "post",
+
+			buildApp: {
+				order: "post",
+				async handler(builder) {
+					const environment = builder.environments[viteEnvironmentName];
+					if (!environment) return;
+
+					// When no hook builds anything, Vite builds every
+					// environment after the last hook, which is too late for
+					// us. Do the same thing here.
+					await buildAllIfNoneIsBuilt(builder);
+
+					// What is built from now on, like the rebuilds of a watch
+					// build, is compiled in `closeBundle`.
+					deferredCompilations.delete(environment);
+					compileService(this, environment);
+				},
+			},
+		},
 	];
+}
+
+async function buildAllIfNoneIsBuilt(builder: ViteBuilder) {
+	const environments: BuildEnvironment[] = Object.values(builder.environments);
+	if (environments.some((environment) => environment.isBuilt)) return;
+
+	for (const environment of environments) {
+		await builder.build(environment);
+	}
+}
+
+// Does nothing if the environment has no bundle that isn't compiled yet
+function compileService(
+	ctx: { info: (msg: string) => void },
+	environment: Environment,
+) {
+	const compileCommand = compileCommands.get(environment);
+	if (!compileCommand) return;
+	compileCommands.delete(environment);
+
+	ctx.info(`Building Fastly WASM module with command:`);
+	ctx.info(compileCommand);
+	execSync(compileCommand, { stdio: "inherit" });
 }
 
 async function readyBody(req: IncomingMessage): Promise<string> {
