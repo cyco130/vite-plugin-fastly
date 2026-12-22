@@ -44,13 +44,13 @@
     "test:package": "publint"
   },
   "dependencies": {
-    "http-proxy-3": "^1.23.3",
+    "http-proxy-3": "^2.0.2",
     "kill-em-all": "0.2.0"
   },
   "devDependencies": {
     "@cyco130/eslint-config": "^9.0.4",
-    "@fastly/cli": "^15.6.0",
-    "@fastly/js-compute": "^3.46.0",
+    "@fastly/cli": "^17.1.0",
+    "@fastly/js-compute": "^4.3.0",
     "@types/node": "^22.20.5",
     "eslint": "^10.15.0",
     "publint": "^0.3.25",
@@ -59,7 +59,7 @@
     "vite": "^8.3.8"
   },
   "peerDependencies": {
-    "@fastly/js-compute": "3",
+    "@fastly/js-compute": "3 || 4",
     "vite": "~7.3 || 8"
   },
   "engines": {

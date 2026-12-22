@@ -9,10 +9,10 @@
     "deploy": "fastly compute pack -w ./dist/app.wasm && fastly compute deploy"
   },
   "dependencies": {
-    "@fastly/cli": "^15.6.0"
+    "@fastly/cli": "^17.1.0"
   },
   "devDependencies": {
-    "@fastly/js-compute": "^3.46.0",
+    "@fastly/js-compute": "^4.3.0",
     "vite": "^8.3.8",
     "vite-plugin-fastly": "0.2.0"
   }
