@@ -231,7 +231,7 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(yaml@2.9.1)
       vite-plugin-fastly:
-        specifier: 0.2.0
+        specifier: 0.3.0
         version: link:../../packages/vite-plugin-fastly
 
   examples/react-ssr:
@@ -265,7 +265,7 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(yaml@2.9.1)
       vite-plugin-fastly:
-        specifier: 0.2.0
+        specifier: 0.3.0
         version: link:../../packages/vite-plugin-fastly
 
   examples/server-only:
@@ -281,7 +281,7 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(yaml@2.9.1)
       vite-plugin-fastly:
-        specifier: 0.2.0
+        specifier: 0.3.0
         version: link:../../packages/vite-plugin-fastly
 
   packages/vite-plugin-fastly:
