@@ -1,9 +1,13 @@
 import {
 	createFetchableDevEnvironment,
+	createIdResolver,
 	type ConfigPluginContext,
 	type Connect,
+	type Environment,
 	type HttpServer,
 	type Plugin,
+	type ResolvedConfig,
+	type ResolveIdFn,
 } from "vite";
 import { createProxy, type ServerOptions } from "http-proxy-3";
 import type { IncomingMessage } from "node:http";
@@ -11,6 +15,8 @@ import fs from "node:fs";
 import { ChildProcess, execSync, spawn } from "node:child_process";
 import { launchAndTest, type LaunchAndTestCleanupFunction } from "kill-em-all";
 import exposeEnvironment from "./expose-environment.ts";
+
+const BROWSER_CONDITION_PACKAGES = /^@smithy\//;
 
 export interface FastlyPluginOptions {
 	/**
@@ -81,6 +87,25 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 	let fastlyProcessKilled = false;
 	let clientConfigured = false;
 	let buildCommand: string | undefined;
+	let resolvedConfig: ResolvedConfig | undefined;
+	let devEnvironment: Environment | undefined;
+	let browserResolver: ResolveIdFn | undefined;
+
+	// Packages matched by BROWSER_CONDITION_PACKAGES default to Node builds
+	// that import `node:*` modules, which Fastly Compute doesn't have. Resolve
+	// them with the "browser" condition added, without changing how any other
+	// package resolves.
+	async function resolveWithBrowserCondition(
+		environment: Environment,
+		id: string,
+		importer: string | undefined,
+	) {
+		if (!resolvedConfig) return;
+		browserResolver ??= createIdResolver(resolvedConfig, {
+			conditions: [...environment.config.resolve.conditions, "browser"],
+		});
+		return browserResolver(environment, id, importer);
+	}
 
 	return [
 		exposeEnvironment(),
@@ -122,6 +147,24 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 								rolldownOptions: {
 									platform: "neutral",
 									treeshake: true,
+									// The main plugin's hooks don't run inside the
+									// dependency optimizer, so repeat the resolver here.
+									plugins: [
+										{
+											name: `${uniqueName}:browser-condition`,
+											resolveId: {
+												filter: { id: BROWSER_CONDITION_PACKAGES },
+												async handler(id, importer) {
+													if (!devEnvironment) return;
+													return resolveWithBrowserCondition(
+														devEnvironment,
+														id,
+														importer,
+													);
+												},
+											},
+										},
+									],
 								},
 								esbuildOptions: hasRoldown
 									? undefined
@@ -131,6 +174,27 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 											define: {
 												"process.env.NODE_ENV": JSON.stringify(env.mode),
 											},
+											// Same as the Rolldown plugin above, for Vite 7's
+											// esbuild-based optimizer.
+											plugins: [
+												{
+													name: `${uniqueName}:browser-condition`,
+													setup(build) {
+														build.onResolve(
+															{ filter: BROWSER_CONDITION_PACKAGES },
+															async (args) => {
+																if (!devEnvironment) return;
+																const path = await resolveWithBrowserCondition(
+																	devEnvironment,
+																	args.path,
+																	args.importer || undefined,
+																);
+																return path ? { path } : undefined;
+															},
+														);
+													},
+												},
+											],
 										},
 							},
 							resolve: {
@@ -158,7 +222,7 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 							},
 							dev: {
 								createEnvironment(name, config) {
-									return createFetchableDevEnvironment(name, config, {
+									devEnvironment = createFetchableDevEnvironment(name, config, {
 										hot: false,
 										handleRequest(request) {
 											// TODO: Create a full fetchable environment
@@ -166,6 +230,9 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 											throw new Error("Not implemented");
 										},
 									});
+									return devEnvironment as ReturnType<
+										typeof createFetchableDevEnvironment
+									>;
 								},
 							},
 						},
@@ -179,7 +246,18 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 				},
 			},
 
+			resolveId: {
+				// Vite's own resolver runs before normal plugins
+				order: "pre",
+				filter: { id: BROWSER_CONDITION_PACKAGES },
+				async handler(id, importer) {
+					if (this.environment.name !== viteEnvironmentName) return;
+					return resolveWithBrowserCondition(this.environment, id, importer);
+				},
+			},
+
 			configResolved(config) {
+				resolvedConfig = config;
 				command = config.command;
 				if (command !== "serve") return;
 

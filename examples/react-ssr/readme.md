@@ -14,7 +14,7 @@ Check out the Vite configuration file [`vite.config.ts`](./vite.config.ts) for m
 
 ```sh
 # Clone the example
-npx degit@latest cyco130/vite-plugin-fastly/examples/client-server
+npx degit@latest cyco130/vite-plugin-fastly/examples/react-ssr
 
 # Install dependencies
 npm install
@@ -31,3 +31,5 @@ npm run preview
 # Deploy the build to Fastly
 npm run deploy
 ```
+
+Deploying publishes the client assets with `@fastly/compute-js-static-publish`, which needs a Fastly API token in the `FASTLY_API_TOKEN` environment variable. Being logged in with the Fastly CLI is not enough. If your `fastly.toml` has a `service_id`, the cache of that service is purged after publishing, so the token must also be allowed to purge it.
