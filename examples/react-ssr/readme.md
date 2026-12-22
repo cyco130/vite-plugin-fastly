@@ -14,7 +14,7 @@ Check out the Vite configuration file [`vite.config.ts`](./vite.config.ts) for m
 
 ```sh
 # Clone the example
-npx degit@latest cyco130/vite-plugin-fastly/examples/client-server
+npx degit@latest cyco130/vite-plugin-fastly/examples/react-ssr
 
 # Install dependencies
 npm install
