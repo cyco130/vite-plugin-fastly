@@ -20,6 +20,6 @@
     "@fastly/js-compute": "^4.4.2",
     "@vitejs/plugin-react": "^6.4.0",
     "vite": "^8.4.6",
-    "vite-plugin-fastly": "0.3.0"
+    "vite-plugin-fastly": "0.3.1"
   }
 }

@@ -15,6 +15,6 @@
     "@fastly/compute-js-static-publish": "^8.1.1",
     "@fastly/js-compute": "^4.4.2",
     "vite": "^8.4.6",
-    "vite-plugin-fastly": "0.3.0"
+    "vite-plugin-fastly": "0.3.1"
   }
 }
