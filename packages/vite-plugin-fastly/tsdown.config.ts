@@ -8,7 +8,7 @@ export default defineConfig([
 		platform: "node",
 		target: "node22",
 		sourcemap: true,
-		dts: { tsc: { build: true } },
+		dts: true,
 	},
 	{
 		entry: { runner: "./src/runner/runner.ts" },

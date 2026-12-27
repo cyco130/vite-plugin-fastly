@@ -8,7 +8,6 @@ import {
 	type HttpServer,
 	type Plugin,
 	type ResolvedConfig,
-	type ResolveIdFn,
 	type ViteBuilder,
 } from "vite";
 import { createProxy, type ServerOptions } from "http-proxy-3";
@@ -102,7 +101,7 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 	let clientConfigured = false;
 	let resolvedConfig: ResolvedConfig | undefined;
 	let devEnvironment: Environment | undefined;
-	let browserResolver: ResolveIdFn | undefined;
+	let browserResolver: ReturnType<typeof createIdResolver> | undefined;
 
 	// Packages matched by BROWSER_CONDITION_PACKAGES default to Node builds
 	// that import `node:*` modules, which Fastly Compute doesn't have. Resolve
@@ -179,6 +178,7 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 										},
 									],
 								},
+								// oxlint-disable-next-line typescript/no-deprecated -- Vite 7 fallback
 								esbuildOptions: hasRoldown
 									? undefined
 									: {
@@ -224,11 +224,13 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 											},
 										}
 									: undefined,
+								// oxlint-disable-next-line typescript/no-deprecated -- Vite 7 fallback
 								rollupOptions: hasRoldown
 									? undefined
 									: {
 											platform: "neutral",
 											output: {
+												// oxlint-disable-next-line typescript/no-deprecated -- Vite 7 fallback
 												inlineDynamicImports: true,
 											},
 										},
@@ -416,7 +418,7 @@ export function fastly(options: FastlyPluginOptions = {}): Plugin[] {
 			// anything is built.
 			buildApp: {
 				order: "pre",
-				handler(builder) {
+				async handler(builder) {
 					const environment = builder.environments[viteEnvironmentName];
 					if (environment) deferredCompilations.add(environment);
 				},

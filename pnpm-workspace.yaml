@@ -3,7 +3,7 @@ sideEffectsCache: false
 linkWorkspacePackages: true
 
 minimumReleaseAgeExclude:
-  - "@cyco130/eslint-config"
+  - "@cyco130/oxlint-config"
   - "kill-em-all"
 
 packages:
@@ -12,9 +12,9 @@ packages:
   - ci
 
 allowBuilds:
+  "@fastly/js-compute": true
   esbuild: true
   puppeteer: true
-  unrs-resolver: true
 
 permissions:
   tsdown:

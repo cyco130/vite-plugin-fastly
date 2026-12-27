@@ -68,8 +68,9 @@ function getHtml(content: string) {
 	let entry = "src/entry.client.ts";
 
 	// Translate entry to built file in build mode.
-	if (clientManifest[entry]) {
-		entry = clientManifest[entry].file;
+	const manifestEntry = clientManifest[entry];
+	if (manifestEntry) {
+		entry = manifestEntry.file;
 	}
 
 	const escapedEntry = JSON.stringify("/" + entry);
