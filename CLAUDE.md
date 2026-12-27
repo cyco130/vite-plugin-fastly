@@ -19,7 +19,7 @@ The package ships **two** entry points built against different runtimes:
 - `src/plugin/` → `dist/plugin.js` — runs in Node inside the Vite dev server. tsdown builds it as ESM, `platform: "node"`.
 - `src/runner/` → `dist/runner.js` — runs inside Fastly Compute. tsdown builds it as ESM, `platform: "neutral"`, and `deps.neverBundle: [/^fastly:/]` keeps the `fastly:*` host imports external. The runner's `tsconfig.runner.json` adds `customConditions: ["import", "fastly"]` and `types: ["@fastly/js-compute"]`.
 
-Each runtime has its own tsconfig (`tsconfig.plugin.json`, `tsconfig.runner.json`); the package `tsconfig.json` is a project-references aggregator. Don't merge them — they resolve different conditions and have different libs.
+Each runtime has its own tsconfig (`tsconfig.plugin.json`, `tsconfig.runner.json`); the package `tsconfig.json` is a project-references aggregator, which is why the typecheck runs `tsc -b`: without build mode, tsc checks no files at all. Don't merge them — they resolve different conditions and have different libs.
 
 `packages/vite-plugin-fastly/types.d.ts` declares the `vite-plugin-fastly:environment` virtual module so consumers get types for the runtime-injected globals.
 
@@ -29,9 +29,9 @@ These are deliberate. Don't change them without a reason.
 
 - **ESM only.** No CJS output, no `"type": "commonjs"`.
 - **Strict TS** with `noUncheckedIndexedAccess` and `noImplicitOverride`.
-- **Tabs, 80 cols.** Markdown and `package.json` use 2-space indent (see [.prettierrc](.prettierrc)). Don't reformat with spaces.
+- **Tabs, 80 cols.** Markdown and `package.json` use 2-space indent (see [.oxfmtrc.json](.oxfmtrc.json)). Don't reformat with spaces.
 - **Node**: the published plugin targets the lowest `engines.node` major (every active LTS plus every still-maintained Current Node release). Dev tooling, build configs, and scripts can assume the latest minor of the most recent LTS.
-- **ESLint config** comes from `@cyco130/eslint-config/node`. Lint rules live there, not in-repo.
+- **Oxlint config** comes from `@cyco130/oxlint-config/node`. Lint rules live there, not in-repo. Every rule is a warning; `--deny-warnings` is what makes them fail. The type-aware rules run on `oxlint-tsgolint`, which is a peer dependency of the config and not listed in `package.json`: pnpm installs it automatically.
 
 ## Commands
 
@@ -39,11 +39,11 @@ Run from the repo root unless noted.
 
 - `pnpm dev` — watch-build the plugin.
 - `pnpm build` — build the plugin.
-- `pnpm test` — runs every script matching `test:*` (uses pnpm's `/^test:/` syntax). Currently `test:packages` (per-package suite) and `test:format` (prettier check).
+- `pnpm test` — runs every script matching `test:*` (uses pnpm's `/^test:/` syntax). Currently `test:packages` (per-package suite) and `test:format` (oxfmt check).
 - `pnpm run ci` — runs the e2e suite under `ci/`. Note: bare `pnpm ci` here is _our_ script; pnpm's own clean-install command is `pnpm install --frozen-lockfile`.
-- `pnpm format` — Prettier write across the repo.
+- `pnpm format` — Oxfmt write across the repo.
 
-Inside the plugin package, `pnpm test` fans out to `test:typecheck` (`tsc --noEmit`), `test:lint` (eslint), and `test:package` (publint).
+Inside the plugin package, `pnpm test` fans out to `test:typecheck` (`tsc -b --noEmit`), `test:lint` (oxlint), and `test:package` (publint).
 
 ## Versioning and publishing
 

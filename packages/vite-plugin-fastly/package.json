@@ -39,24 +39,24 @@
     "dev": "tsdown --watch",
     "prepack": "pnpm build",
     "test": "pnpm run /^test:/",
-    "test:typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:lint": "eslint . --max-warnings 0",
+    "test:typecheck": "tsc -b --noEmit",
+    "test:lint": "oxlint --deny-warnings",
     "test:package": "publint"
   },
   "dependencies": {
     "http-proxy-3": "^2.0.2",
-    "kill-em-all": "0.2.0"
+    "kill-em-all": "0.2.1"
   },
   "devDependencies": {
-    "@cyco130/eslint-config": "^9.0.4",
-    "@fastly/cli": "^17.1.0",
-    "@fastly/js-compute": "^4.3.0",
-    "@types/node": "^22.20.5",
-    "eslint": "^10.15.0",
+    "@cyco130/oxlint-config": "^0.1.0",
+    "@fastly/cli": "^18.0.0",
+    "@fastly/js-compute": "^4.4.2",
+    "@types/node": "^22.20.8",
+    "oxlint": "^1.99.0",
     "publint": "^0.3.25",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8"
+    "tsdown": "0.23.13",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "peerDependencies": {
     "@fastly/js-compute": "3 || 4",

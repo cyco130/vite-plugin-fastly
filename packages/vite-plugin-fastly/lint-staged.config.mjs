@@ -1,7 +1,7 @@
 export default {
 	"**/*.ts?(x)": [
-		() => "tsc -p tsconfig.json --noEmit",
-		"eslint --max-warnings 0 --no-warn-ignored",
+		() => "tsc -b --noEmit",
+		"oxlint --deny-warnings --no-error-on-unmatched-pattern",
 	],
-	"*": "prettier --ignore-unknown --write",
+	"*": "oxfmt --no-error-on-unmatched-pattern",
 };
